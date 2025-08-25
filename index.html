@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RGB Image 3D Plotter</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        #container { display: flex; gap: 40px; }
+        #controls { min-width: 300px; }
+        #plot { width: 800px; height: 600px; }
+    </style>
+    <!-- Plotly.js for 3D scatter plot -->
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+</head>
+<body>
+    <h1>RGB Image 3D Plotter</h1>
+    <div id="container">
+        <div id="controls">
+            <h3>Select an image</h3>
+            <select id="imageSelect"></select>
+            <br><br>
+            <input type="file" id="imageUpload" accept="image/*">
+            <br><br>
+            <button id="plotBtn">Plot Image</button>
+        </div>
+        <div id="plot"></div>
+    </div>
+    <canvas id="hiddenCanvas" style="display:none;"></canvas>
+    <script>
+    // List of images from rgb_images folder
+    const images = [
+        "rgb_images/solid_magenta.png",
+        "rgb_images/shades_red.png",
+        "rgb_images/solid_red.png",
+        "rgb_images/checkerboard_red_green.png",
+        "rgb_images/shades_gray.png",
+        "rgb_images/solid_white.png",
+        "rgb_images/checkerboard_blue_yellow.png",
+        "rgb_images/solid_blue.png",
+        "rgb_images/solid_cyan.png",
+        "rgb_images/gradient_black_to_white.png",
+        "rgb_images/shades_green.png",
+        "rgb_images/checkerboard_black_white.png",
+        "rgb_images/solid_yellow.png",
+        "rgb_images/solid_green.png",
+        "rgb_images/gradient_red_to_blue.png",
+        "rgb_images/solid_black.png",
+        "rgb_images/gradient_red_to_green.png",
+        "rgb_images/gradient_green_to_blue.png",
+        "rgb_images/shades_blue.png"
+    ];
+
+    const imageSelect = document.getElementById('imageSelect');
+    images.forEach(img => {
+        const opt = document.createElement('option');
+        opt.value = img;
+        opt.textContent = img.split('/')[1];
+        imageSelect.appendChild(opt);
+    });
+
+    let selectedImageSrc = images[0];
+    let uploadedImageFile = null;
+
+    imageSelect.addEventListener('change', e => {
+        selectedImageSrc = e.target.value;
+        uploadedImageFile = null;
+    });
+
+    document.getElementById('imageUpload').addEventListener('change', e => {
+        if (e.target.files.length > 0) {
+            uploadedImageFile = e.target.files[0];
+            selectedImageSrc = null;
+            imageSelect.value = '';
+        }
+    });
+
+    document.getElementById('plotBtn').addEventListener('click', () => {
+        if (uploadedImageFile) {
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                plotImage(evt.target.result);
+            };
+            reader.readAsDataURL(uploadedImageFile);
+        } else if (selectedImageSrc) {
+            plotImage(selectedImageSrc);
+        }
+    });
+
+    function plotImage(src) {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = function() {
+            const canvas = document.getElementById('hiddenCanvas');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            const imageData = ctx.getImageData(0, 0, img.width, img.height).data;
+            const xs = [], ys = [], zs = [], colors = [];
+            for (let y = 0; y < img.height; y++) {
+                for (let x = 0; x < img.width; x++) {
+                    const idx = (y * img.width + x) * 4;
+                    const r = imageData[idx];
+                    const g = imageData[idx + 1];
+                    const b = imageData[idx + 2];
+                    xs.push(r);
+                    ys.push(g);
+                    zs.push(b);
+                    colors.push(`rgb(${r},${g},${b})`);
+                }
+            }
+            Plotly.newPlot('plot', [{
+                x: xs,
+                y: ys,
+                z: zs,
+                mode: 'markers',
+                type: 'scatter3d',
+                marker: {
+                    size: 2,
+                    color: colors,
+                }
+            }], {
+                margin: { l: 0, r: 0, b: 0, t: 0 },
+                scene: {
+                    xaxis: { title: 'Red' },
+                    yaxis: { title: 'Green' },
+                    zaxis: { title: 'Blue' }
+                }
+            });
+        };
+        img.src = src;
+    }
+    </script>
+</body>
+</html>
